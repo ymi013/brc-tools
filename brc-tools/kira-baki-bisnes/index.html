@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kira Baki Bisnes — BRC.my</title>
+    <meta name="description" content="Kalkulator mudah untuk kira baki bisnes anda — sales, kos berubah, kos tetap, dan keuntungan sebenar.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #0f0f0f;
+            --surface: #1a1a1a;
+            --surface2: #222222;
+            --border: #2e2e2e;
+            --accent: #c8f55a;
+            --accent-dim: rgba(200, 245, 90, 0.08);
+            --text: #f0f0f0;
+            --text-muted: #888;
+            --text-dim: #555;
+            --profit: #4ade80;
+            --loss: #f87171;
+            --mono: 'DM Mono', monospace;
+            --sans: 'Sora', sans-serif;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            min-height: 100vh;
+            padding: 40px 16px 80px;
+        }
+
+        /* Subtle grid background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(200,245,90,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(200,245,90,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .wrapper {
+            position: relative;
+            z-index: 1;
+            max-width: 580px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            margin-bottom: 40px;
+        }
+
+        .brand {
+            font-family: var(--mono);
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: var(--accent);
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand::before {
+            content: '';
+            width: 20px;
+            height: 1px;
+            background: var(--accent);
+        }
+
+        .header h1 {
+            font-size: clamp(28px, 6vw, 40px);
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: -1px;
+        }
+
+        .header h1 span {
+            color: var(--accent);
+        }
+
+        .header p {
+            margin-top: 10px;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 300;
+        }
+
+        /* Card */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 16px;
+        }
+
+        .section-label {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .section-label .icon {
+            font-size: 13px;
+        }
+
+        /* Input rows */
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .input-row:last-child {
+            border-bottom: none;
+        }
+
+        .input-row label {
+            flex: 1;
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+
+        .input-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0 10px;
+            transition: border-color 0.2s;
+        }
+
+        .input-wrap:focus-within {
+            border-color: var(--accent);
+        }
+
+        .input-wrap input {
+            width: 90px;
+            padding: 8px 4px;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 14px;
+            text-align: right;
+        }
+
+        .input-wrap input::placeholder {
+            color: var(--text-dim);
+        }
+
+        /* Chrome number input arrow hide */
+        .input-wrap input::-webkit-outer-spin-button,
+        .input-wrap input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+        }
+
+        .unit {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text-dim);
+            min-width: 16px;
+        }
+
+        /* Results */
+        .results-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .results-header {
+            padding: 20px 28px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .results-body {
+            padding: 20px 28px;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .result-row:last-child {
+            border-bottom: none;
+        }
+
+        .result-row .label {
+            color: var(--text-muted);
+        }
+
+        .result-row .value {
+            font-family: var(--mono);
+            font-size: 13px;
+            color: var(--text);
+        }
+
+        /* Baki (final result) */
+        .baki-block {
+            margin: 0 28px 28px;
+            padding: 20px 24px;
+            background: var(--accent-dim);
+            border: 1px solid rgba(200,245,90,0.15);
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .baki-block .baki-label {
+            font-size: 12px;
+            font-family: var(--mono);
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .baki-block .baki-amount {
+            font-family: var(--mono);
+            font-size: 26px;
+            font-weight: 500;
+            color: var(--accent);
+            transition: color 0.3s;
+        }
+
+        .baki-block.loss .baki-amount {
+            color: var(--loss);
+        }
+
+        .baki-block.profit .baki-amount {
+            color: var(--profit);
+        }
+
+        .baki-block .baki-tag {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 1px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            background: rgba(200,245,90,0.15);
+            color: var(--accent);
+            margin-top: 4px;
+            display: inline-block;
+        }
+
+        .baki-block.loss .baki-tag {
+            background: rgba(248,113,113,0.12);
+            color: var(--loss);
+        }
+
+        .baki-block.profit .baki-tag {
+            background: rgba(74,222,128,0.12);
+            color: var(--profit);
+        }
+
+        /* Reset button */
+        .reset-btn {
+            width: 100%;
+            padding: 14px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-muted);
+            font-family: var(--mono);
+            font-size: 12px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .reset-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-dim);
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            font-size: 11px;
+            font-family: var(--mono);
+            color: var(--text-dim);
+            letter-spacing: 1px;
+        }
+
+        .footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        @media (max-width: 480px) {
+            .card, .results-header, .results-body { padding: 20px; }
+            .baki-block { margin: 0 20px 20px; }
+            .baki-block .baki-amount { font-size: 22px; }
+            .input-row { flex-wrap: wrap; gap: 8px; }
+            .input-wrap { flex: 1; }
+            .input-wrap input { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+
+    <!-- Header -->
+    <div class="header">
+        <div class="brand">BRC.my</div>
+        <h1>Kira <span>Baki</span><br>Bisnes</h1>
+        <p>Masukkan angka, tengok kebenaran.</p>
+    </div>
+
+    <!-- Pendapatan -->
+    <div class="card">
+        <div class="section-label"><span class="icon">💰</span> Pendapatan</div>
+        <div class="input-row">
+            <label>Sales</label>
+            <div class="input-wrap">
+                <input type="number" id="plc-sales" placeholder="50000" oninput="plCalculate()">
+                <span class="unit">RM</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kos Berubah -->
+    <div class="card">
+        <div class="section-label"><span class="icon">📊</span> Kos Berubah</div>
+        <div class="input-row">
+            <label>Bahan mentah / kos produk</label>
+            <div class="input-wrap">
+                <input type="number" id="plc-cogs" placeholder="30" oninput="plCalculate()">
+                <span class="unit">%</span>
+            </div>
+        </div>
+        <div class="input-row">
+            <label>Iklan berbayar</label>
+            <div class="input-wrap">
+                <input type="number" id="plc-adCost" placeholder="20" oninput="plCalculate()">
+                <span class="unit">%</span>
+            </div>
+        </div>
+        <div class="input-row">
+            <label>Platform Fee</label>
+            <div class="input-wrap">
+                <input type="number" id="plc-platformFee" placeholder="20" oninput="plCalculate()">
+                <span class="unit">%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kos Tetap -->
+    <div class="card">
+        <div class="section-label"><span class="icon">🏢</span> Kos Tetap</div>
+        <div class="input-row">
+            <label>Marketing</label>
+            <div class="input-wrap">
+                <input type="number" id="plc-marketing" placeholder="500" oninput="plCalculate()">
+                <span class="unit">RM</span>
+            </div>
+        </div>
+        <div class="input-row">
+            <label>Sewa</label>
+            <div class="input-wrap">
+                <input type="number" id="plc-sewa" placeholder="2000" oninput="plCalculate()">
+                <span class="unit">RM</span>
+            </div>
+        </div>
+        <div class="input-row">
+            <label>Utiliti</label>
+            <div class="input-wrap">
+                <input type="number" id="plc-utiliti" placeholder="500" oninput="plCalculate()">
+                <span class="unit">RM</span>
+            </div>
+        </div>
+        <div class="input-row">
+            <label>Gaji Pekerja</label>
+            <div class="input-wrap">
+                <input type="number" id="plc-gajiPekerja" placeholder="11500" oninput="plCalculate()">
+                <span class="unit">RM</span>
+            </div>
+        </div>
+        <div class="input-row">
+            <label>Gaji Pengurusan</label>
+            <div class="input-wrap">
+                <input type="number" id="plc-gajiPengurusan" placeholder="3000" oninput="plCalculate()">
+                <span class="unit">RM</span>
+            </div>
+        </div>
+        <div class="input-row">
+            <label>Kos Lain-lain</label>
+            <div class="input-wrap">
+                <input type="number" id="plc-kosLain" placeholder="200" oninput="plCalculate()">
+                <span class="unit">RM</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results -->
+    <div class="results-card">
+        <div class="results-header">
+            <div class="section-label" style="margin-bottom:0"><span class="icon">📈</span> Keputusan</div>
+        </div>
+        <div class="results-body">
+            <div class="result-row">
+                <span class="label">Sales</span>
+                <span class="value">RM <span id="plc-resultSales">0.00</span></span>
+            </div>
+            <div class="result-row">
+                <span class="label">Jumlah Kos Berubah</span>
+                <span class="value">RM <span id="plc-resultVariableCosts">0.00</span></span>
+            </div>
+            <div class="result-row">
+                <span class="label">Jumlah Kos Tetap</span>
+                <span class="value">RM <span id="plc-resultFixedCosts">0.00</span></span>
+            </div>
+            <div class="result-row">
+                <span class="label">Jumlah Semua Kos</span>
+                <span class="value">RM <span id="plc-resultTotalCosts">0.00</span></span>
+            </div>
+        </div>
+
+        <div class="baki-block" id="plc-baki-block">
+            <div>
+                <div class="baki-label">Baki</div>
+                <div class="baki-tag" id="plc-baki-tag">—</div>
+            </div>
+            <div class="baki-amount">RM <span id="plc-resultBaki">0.00</span></div>
+        </div>
+    </div>
+
+    <button class="reset-btn" onclick="plResetForm()">↺ &nbsp; RESET SEMUA</button>
+
+    <div class="footer">
+        <a href="https://brc.my">BRC.my</a> &nbsp;·&nbsp; hai@brc.my
+    </div>
+
+</div>
+
+<script>
+    function plCalculate() {
+        const sales = parseFloat(document.getElementById('plc-sales').value) || 0;
+        const cogsPercent = parseFloat(document.getElementById('plc-cogs').value) || 0;
+        const adCostPercent = parseFloat(document.getElementById('plc-adCost').value) || 0;
+        const platformFeePercent = parseFloat(document.getElementById('plc-platformFee').value) || 0;
+
+        const marketing = parseFloat(document.getElementById('plc-marketing').value) || 0;
+        const sewa = parseFloat(document.getElementById('plc-sewa').value) || 0;
+        const utiliti = parseFloat(document.getElementById('plc-utiliti').value) || 0;
+        const kosLain = parseFloat(document.getElementById('plc-kosLain').value) || 0;
+        const gajiPekerja = parseFloat(document.getElementById('plc-gajiPekerja').value) || 0;
+        const gajiPengurusan = parseFloat(document.getElementById('plc-gajiPengurusan').value) || 0;
+
+        const cogs = (sales * cogsPercent) / 100;
+        const adCost = (sales * adCostPercent) / 100;
+        const platformFee = (sales * platformFeePercent) / 100;
+        const totalVariableCosts = cogs + adCost + platformFee;
+
+        const totalFixedCosts = marketing + sewa + utiliti + kosLain + gajiPekerja + gajiPengurusan;
+        const totalCosts = totalVariableCosts + totalFixedCosts;
+        const baki = sales - totalCosts;
+
+        const fmt = n => n.toLocaleString('ms-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        document.getElementById('plc-resultSales').textContent = fmt(sales);
+        document.getElementById('plc-resultVariableCosts').textContent = fmt(totalVariableCosts);
+        document.getElementById('plc-resultFixedCosts').textContent = fmt(totalFixedCosts);
+        document.getElementById('plc-resultTotalCosts').textContent = fmt(totalCosts);
+        document.getElementById('plc-resultBaki').textContent = fmt(Math.abs(baki));
+
+        const block = document.getElementById('plc-baki-block');
+        const tag = document.getElementById('plc-baki-tag');
+        const amountEl = document.querySelector('.baki-amount');
+
+        block.classList.remove('profit', 'loss');
+        if (baki > 0) {
+            block.classList.add('profit');
+            tag.textContent = 'UNTUNG';
+            amountEl.textContent = 'RM ' + fmt(baki);
+        } else if (baki < 0) {
+            block.classList.add('loss');
+            tag.textContent = 'RUGI';
+            amountEl.textContent = '- RM ' + fmt(Math.abs(baki));
+        } else {
+            tag.textContent = '—';
+            amountEl.textContent = 'RM ' + fmt(0);
+        }
+    }
+
+    function plResetForm() {
+        document.querySelectorAll('.pl-calculator input[type="number"], input[type="number"]')
+            .forEach(i => i.value = '');
+        plCalculate();
+    }
+
+    function plInit() {
+        document.getElementById('plc-sales').value = '50000';
+        document.getElementById('plc-cogs').value = '30';
+        document.getElementById('plc-adCost').value = '20';
+        document.getElementById('plc-platformFee').value = '20';
+        document.getElementById('plc-marketing').value = '500';
+        document.getElementById('plc-sewa').value = '2000';
+        document.getElementById('plc-utiliti').value = '500';
+        document.getElementById('plc-kosLain').value = '200';
+        document.getElementById('plc-gajiPekerja').value = '11500';
+        document.getElementById('plc-gajiPengurusan').value = '3000';
+        plCalculate();
+    }
+
+    document.readyState === 'loading'
+        ? document.addEventListener('DOMContentLoaded', plInit)
+        : plInit();
+</script>
+</body>
+</html>
